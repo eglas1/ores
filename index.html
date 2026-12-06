@@ -74,6 +74,14 @@ background-size:250% 100%;-webkit-background-clip:text;background-clip:text;colo
 #tw{position:relative;flex:1;min-height:0;overflow:hidden;display:flex}
 #spark{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #tsvg{width:100%;height:100%;touch-action:none;cursor:grab}#tsvg:active{cursor:grabbing}
+.ttl{animation:ttlBob 6s ease-in-out infinite;animation-delay:var(--t,0s)}
+@keyframes ttlBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes hubSpin{to{transform:rotate(360deg)}}
+@keyframes hubBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes hubRipple{0%{transform:scale(.85);opacity:0}20%{opacity:.55}100%{transform:scale(1.6);opacity:0}}
+@keyframes hubCore{0%,100%{transform:scale(.9)}50%{transform:scale(1.1)}}
+@keyframes hubTw{0%,100%{opacity:.1;transform:scale(.5)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.ttl,.hub *{animation:none!important}}
 #bar{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 10px 12px;animation:rise .5s}
 #legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
 #legend button{font:400 15px/1 Tortinha,Georgia,serif;color:#fff;cursor:pointer;display:flex;align-items:center;gap:5px;padding:5px 8px 6px;border-radius:10px 3px 10px 3px;border:1px solid var(--c);background:color-mix(in srgb,var(--c) 16%,#080a20);transition:transform .15s,box-shadow .2s}
@@ -215,6 +223,11 @@ header .hud:not(#htime),#hi{display:none}
 .nb.av .bd{opacity:.82}
 .nb.lk{opacity:1}
 #card img{padding:2px;background:none;border:0}
+.cnt rect{fill:#080a22ee;stroke:var(--c);stroke-width:2;pointer-events:none}
+.cnt text{fill:#fff;font-family:Tortinha,Georgia,serif;pointer-events:none}
+.cnt.max rect{fill:var(--c)}.cnt.max text{fill:#10122e}
+.nb.lk .cnt{opacity:.75}
+#card p.lvl{margin:0 0 4px;font-size:17px;color:#cdd3ff}
 </style>
 </head>
 <body>
@@ -315,7 +328,7 @@ for(const b of BR){
     SK.push(o);BY[id]=o;mine.push(o);
   }
 }
-const PY=CY-1600; // centro da constelação do prestígio
+const PY=CY-800; // centro da constelação do prestígio
 // ===== ÁRVORES NOVAS: Toque de Midas, Minério Dourado e Supernova =====
 {
 const mk=(c,b)=>{ICONS.push("data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${b}</svg>`));return ICONS.length-1};
@@ -390,69 +403,51 @@ cluster(CX+1750,[
 ],"sn0");
 }
 // DESCONTO por árvore (0.3 = custa 30% do preço da tabela): laser, elétrico e supernova.
-const HR=150; // raio do círculo central: todas as veias nascem na borda dele
-// ===== Afastamento das trilhas: poderes diferentes nunca ficam colados =====
-{
-  const grp=n=>n.w||n.k,sub=n=>n.w==="c"||n.w==="z"?n.k:n.k; // trilhas do mesmo poder não se repelem tanto
-  const fixed=[{x:CX,y:CY,r:HR+26},{x:CX-1750,y:CY,r:105},{x:CX+1750,y:CY,r:105},{x:CX,y:PY,r:105}];
-  const par=n=>n.from||(n.p==="r"?{x:CX,y:CY}:BY[n.p]);
-  // cada veia nasce na borda do círculo central (que agora é grande), na direção em que já estava
-  {const kids={};for(const n of SK)(kids[n.p]||(kids[n.p]=[])).push(n);
-   const walk=(n,f)=>{f(n);for(const c of kids[n.id]||[])walk(c,f)};
-   for(const r of SK.filter(n=>n.p==="r"&&!n.from)){const vx=r.x-CX,vy=r.y-CY,d=Math.hypot(vx,vy)||1,sh=HR+52-d;if(sh>0)walk(r,n=>{n.x+=vx/d*sh;n.y+=vy/d*sh})}}
-  for(const n of SK){n.ox=n.x;n.oy=n.y;const q=par(n);n.L=Math.hypot(n.x-q.x,n.y-q.y)}
-  const DN=118,DS=62,DT=46; // distância mínima entre poderes diferentes (nó-nó, nó-linha) e dentro do mesmo poder
-  for(let it=0;it<260;it++){
-    for(let i=0;i<SK.length;i++)for(let j=i+1;j<SK.length;j++){
-      const a=SK[i],b=SK[j],same=grp(a)===grp(b),min=same?(sub(a)===sub(b)?58:DT*1.4):DN;
-      let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=min)continue;
-      if(d<.01){dx=1;dy=0;d=1}const f=(min-d)/2/d*.6;a.x-=dx*f;a.y-=dy*f;b.x+=dx*f;b.y+=dy*f;
-    }
-    // nó contra a linha de outro poder
-    for(const a of SK){
-      for(const b of SK){
-        if(grp(a)===grp(b))continue;const q=par(b),sx=b.x-q.x,sy=b.y-q.y,l2=sx*sx+sy*sy||1;
-        const u=Math.max(0,Math.min(1,((a.x-q.x)*sx+(a.y-q.y)*sy)/l2)),px=q.x+sx*u,py=q.y+sy*u;
-        let dx=a.x-px,dy=a.y-py,d=Math.hypot(dx,dy);if(d>=DS)continue;if(d<.01){dx=-sy;dy=sx;d=Math.hypot(dx,dy)||1}
-        const f=(DS-d)/d*.5;a.x+=dx*f;a.y+=dy*f;if(q===BY[b.p]){q.x-=dx*f*.3;q.y-=dy*f*.3}b.x-=dx*f*.3;b.y-=dy*f*.3;
-      }
-    }
-    for(const a of SK)for(const h of fixed){const dx=a.x-h.x,dy=a.y-h.y,d=Math.hypot(dx,dy);if(d<h.r&&d>.01){a.x+=dx/d*(h.r-d);a.y+=dy/d*(h.r-d)}}
-    // mantém a forma original da trilha
-    for(const a of SK){
-      a.x+=(a.ox-a.x)*.012;a.y+=(a.oy-a.y)*.012;
-      const q=par(a),dx=a.x-q.x,dy=a.y-q.y,d=Math.hypot(dx,dy);
-      if(d>.01&&a.L){const f=(a.L-d)/d*.16;a.x+=dx*f;a.y+=dy*f;if(q.id){q.x-=dx*f*.5;q.y-=dy*f*.5}}
-    }
-  }
-  for(const n of SK){n.x=Math.round(n.x);n.y=Math.round(n.y)}
-  // todas as veias nascem à mesma distância do círculo central (a da veia de Dano)
-  {const D=Math.hypot(BY.dmg0.x-CX,BY.dmg0.y-CY),kids={};for(const n of SK)(kids[n.p]||(kids[n.p]=[])).push(n);
-   const walk=(n,f)=>{f(n);for(const c of kids[n.id]||[])if(!c.from)walk(c,f)};
-   for(const r of SK.filter(n=>n.p==="r"&&!n.from)){const vx=r.x-CX,vy=r.y-CY,d=Math.hypot(vx,vy)||1,sh=D-d;if(Math.abs(sh)>.5)walk(r,n=>{n.x=Math.round(n.x+vx/d*sh);n.y=Math.round(n.y+vy/d*sh)})}}
-  for(const n of SK)n.r=20; // todos os poderes com o mesmo tamanho
-  // cada trilha ganha a sua própria faixa em volta do círculo: nenhuma árvore invade a outra
-  {const SEC={mp:[0,4],mn:[180,4],rate:[27.6,15],aoe:[58.8,15],dmg:[90,15],time:[121.2,15],ores:[152.4,15]};
-   ["lg","ld","lw","lc","lb","eg","ed","ec","er","ek","es"].forEach((k,i)=>SEC[k]=[-15-15*i,7.2]);
-   const nm=a=>{a%=360;if(a>180)a-=360;if(a<=-180)a+=360;return a};
-   const aa=n=>Math.atan2(CY-n.y,n.x-CX)*180/Math.PI,setA=(n,a)=>{const R=Math.hypot(n.x-CX,n.y-CY),t=a*Math.PI/180;n.x=CX+R*Math.cos(t);n.y=CY-R*Math.sin(t)};
-   const tr={};for(const n of SK)if(SEC[n.k])(tr[n.k]||(tr[n.k]=[])).push(n);
-   const isRoot=n=>n.p==="r"&&!n.from;
-   const clamp=()=>{for(const k in tr){const[c,hw]=SEC[k];for(const n of tr[k]){const d=nm(aa(n)-c);if(Math.abs(d)>hw)setA(n,c+Math.max(-hw,Math.min(hw,d)))}}};
-   // 1) centraliza cada trilha na sua faixa
-   for(const k in tr){const[c]=SEC[k],l=tr[k],m=l.reduce((t,n)=>t+nm(aa(n)-c),0)/l.length;for(const n of l)setA(n,aa(n)-m)}
-   clamp();
-   // 2) afasta quem encosta, sem sair da faixa
-   for(let it=0;it<400;it++){let mv=0;
-    for(let i=0;i<SK.length;i++)for(let j=i+1;j<SK.length;j++){const x=SK[i],y=SK[j],m=(x.r+y.r)*1.12+12;let dx=y.x-x.x,dy=y.y-x.y,d=Math.hypot(dx,dy);if(d>=m)continue;
-     if(d<.01){dx=1;dy=0;d=1}const f=(m-d)/d,rx=isRoot(x),ry=isRoot(y);
-     if(rx&&!ry){y.x+=dx*f;y.y+=dy*f}else if(ry&&!rx){x.x-=dx*f;x.y-=dy*f}else{x.x-=dx*f/2;x.y-=dy*f/2;y.x+=dx*f/2;y.y+=dy*f/2}mv=1}
-    clamp();if(!mv&&it>2)break}
-  }
-  for(const n of SK){n.x=Math.round(n.x);n.y=Math.round(n.y)}
-  for(const n of SK)if(n.p==="r"&&!n.from){const dx=n.x-CX,dy=n.y-CY,d=Math.hypot(dx,dy)||1;n.sp={x:CX+dx/d*(HR-6),y:CY+dy/d*(HR-6)}}
+const HR=150; // raio do círculo central
+// ===== UM ÍCONE POR TRILHA: os níveis repetidos viram um só poder com contador (ex.: 3/25) =====
+const TN=[],TBY={},RING={ores:152.4,time:121.2,dmg:90,aoe:58.8,rate:27.6,mp:0,mn:180};
+["lg","ld","lw","lc","lb","eg","ed","ec","er","ek","es"].forEach((k,i)=>RING[k]=-15-15*i);
+const RR=250,GXd=CX-640,SXd=CX+640;let DMGTOP=0;
+const pol=(x,y,r,a)=>({x:x+r*Math.cos(a*Math.PI/180),y:y+r*Math.sin(a*Math.PI/180)});
+for(const n of SK){let t=TBY[n.k];if(!t){t=TBY[n.k]={id:n.k,k:n.k,w:n.w,lv:[],r:20,pre:!!n.pre};TN.push(t)}t.lv.push(n)}
+for(const t of TN){t.name=t.lv[0].name.replace(/ [IVXL]+$/,"");t.main=RING[t.k]!==undefined;t.rq=t.lv[0].req||null}
+// ===== PEÇAS: trilhas com 10+ níveis são divididas em várias peças (5 níveis cada; 12 → peças de 3) =====
+const PSTEP=66;
+const pieceSizes=n=>{if(n===6||n===8)return[n/2,n/2];if(n<10)return[n];for(const c of[5,3,4])if(n%c===0)return Array(n/c).fill(c);const np=Math.ceil(n/5),b=Math.floor(n/np),r=n%np;return Array.from({length:np},(_,i)=>b+(i<r?1:0))};
+for(const t of TN.slice()){
+  const sz=pieceSizes(t.lv.length);if(sz.length<2)continue;
+  const all=t.lv,base=t.name;let at=0;
+  sz.forEach((m,j)=>{
+    const lv=all.slice(at,at+m);at+=m;
+    let p=t;
+    if(j){p={id:t.k+"~"+j,k:t.k,w:t.w,r:t.r,pre:t.pre,main:t.main,rq:null};TBY[p.id]=p;TN.push(p);lv[0].req=lv[0].req||all[at-m-1].id}
+    p.lv=lv;p.part=j;p.parts=sz.length;p.base=base;p.name=base+" · Parte "+(j+1);
+  });
 }
-const startOf=n=>n.from||(n.p==="r"?n.sp:BY[n.p]);
+// ===== VEIAS: laser e elétrico partem de um nó próprio (Estrelas Laser / Asteroides Elétricos), não do centro =====
+const VEIN=new Set(["lg","ld","lw","lc","lb","eg","ed","ec","er","ek","es"]);
+for(const[r,ks]of[["lg",["ld","lw","lc","lb"]],["eg",["ed","ec","er","ek","es"]]])for(const k of ks){const f=TBY[k].lv[0];f.req=f.req||BY[r+"0"].id}
+const VCFG={R0:266.67,D:111.63,groups:[{root:"lg",a:32.86,kids:[["ld",34.0],["lw",-67.99],["lc",67.99],["lb",-34.0]]},{root:"eg",a:102.8,kids:[["ed",34.0],["ec",-67.99],["er",-34.0],["ek",101.99],["es",67.99]]}]};
+function placeVeins(c){
+  const pcs=k=>TN.filter(t=>t.k===k).sort((x,y)=>(x.part||0)-(y.part||0));
+  for(const g of c.groups){
+    const rp=pcs(g.root);
+    rp.forEach((t,j)=>{const q=pol(CX,CY,c.R0+j*PSTEP,g.a);t.x=q.x;t.y=q.y;t.from=j?rp[j-1]:pol(CX,CY,HR-6,g.a)});
+    for(const[k,o]of g.kids){const kp=pcs(k);kp.forEach((t,j)=>{const q=pol(rp[0].x,rp[0].y,c.D+j*PSTEP,g.a+o);t.x=q.x;t.y=q.y;t.from=j?kp[j-1]:rp[0]})}
+  }
+}
+const cnt=t=>{let c=0;for(const n of t.lv)if(own[n.id])c++;return c};
+const nxt=t=>t.lv.find(n=>!own[n.id]);
+{
+  for(const t of TN)if(t.main&&!VEIN.has(t.k)){const a=-RING[t.k],pt=t.part||0,q=pol(CX,CY,RR+pt*PSTEP,a);t.x=q.x;t.y=q.y;t.from=pt?pol(CX,CY,RR+(pt-1)*PSTEP,a):pol(CX,CY,HR-6,a)}
+  DMGTOP=Math.min(...TN.filter(t=>t.k==="dmg").map(t=>t.y))-44;
+  placeVeins(VCFG);
+  for(const[w,hx]of[["g",GXd],["s",SXd]])TN.filter(t=>t.w===w).forEach((t,j)=>{const a=-90+j*36,q=pol(hx,CY,150,a);t.x=q.x;t.y=q.y;t.from=pol(hx,CY,56,a)});
+  const put=(k,base,r,a,fr)=>{const t=TBY[k],q=pol(base.x,base.y,r,a);t.x=q.x;t.y=q.y;t.from=pol(base.x,base.y,fr,a)};
+  const H={x:CX,y:PY};
+  put("vp",H,150,-90,50);put("cn",H,150,18,50);put("lz",H,150,164,50);
+  put("cp",TBY.cn,110,-22,24);put("ct",TBY.cn,110,60,24);put("cd",TBY.cn,110,102,24);put("lp",TBY.lz,110,118,24);
+}
 const DESCONTO={l:.4,e:.45,s:.25};
 for(const n of SK)if(DESCONTO[n.w])n.c=nice(n.c*DESCONTO[n.w]);
 $("hi").src=ICONS[3];
@@ -704,35 +699,64 @@ function endRound(){
   sel=null;renderTree();showCard(null);$("tree").classList.add("show");treeOpen();
 }
 let sel=null;
-$("tdefs").innerHTML=ICONS.map((u,i)=>`<image id="ic${i}" width="30" height="30" href="${u}"/>`).join("")+BADGE.map((p,i)=>`<image id="bg${i}" x="-32" y="-32" width="64" height="64" href="${p[0]}"/><image id="bl${i}" x="-32" y="-32" width="64" height="64" href="${p[1]}"/>`).join("")+`<radialGradient id="hubg"><stop offset="0" stop-color="#2a2a78"/><stop offset=".55" stop-color="#14164a"/><stop offset="1" stop-color="#0a0c2c"/></radialGradient>`;
+$("tdefs").innerHTML=ICONS.map((u,i)=>`<image id="ic${i}" width="30" height="30" href="${u}"/>`).join("")+BADGE.map((p,i)=>`<image id="bg${i}" x="-32" y="-32" width="64" height="64" href="${p[0]}"/><image id="bl${i}" x="-32" y="-32" width="64" height="64" href="${p[1]}"/>`).join("")+`<radialGradient id="hubg"><stop offset="0" stop-color="#2a2a78"/><stop offset=".55" stop-color="#14164a"/><stop offset="1" stop-color="#0a0c2c"/></radialGradient>`+[["gradTtlG","#fff6c9","#ffd447","#ff9d2e"],["gradTtlS","#ffe4f5","#ff7ac6","#a06bff"],["gradTtlV","#f3eaff","#a06bff","#4dffd2"]].map(([i,a,b,c])=>`<linearGradient id="${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></linearGradient>`).join("")+`<radialGradient id="hubAura"><stop offset=".55" stop-color="#6ff3ff" stop-opacity=".3"/><stop offset=".8" stop-color="#8d7bff" stop-opacity=".16"/><stop offset="1" stop-color="#c3a4ff" stop-opacity="0"/></radialGradient><radialGradient id="hubCoreG"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#bff3ff" stop-opacity=".75"/><stop offset="1" stop-color="#6ff3ff" stop-opacity="0"/></radialGradient>`+[["shimG",0],["shimS",-2.3],["shimV",-4.6]].map(([i,b])=>`<linearGradient id="${i}" x1="0" y1="0" x2=".34" y2=".22"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".85"/><stop offset="1" stop-color="#fff" stop-opacity="0"/><animateTransform attributeName="gradientTransform" type="translate" values="-0.5 0;1.3 0;1.3 0" keyTimes="0;.5;1" dur="7s" begin="${b}s" repeatCount="indefinite"/></linearGradient>`).join("");
 const treeDone=()=>SK.every(n=>n.pre||own[n.id]); // os poderes de prestígio não são exigidos
 const avail=n=>!own[n.id]&&(!n.pre||pr>0)&&(n.p==="r"||own[n.p])&&(!n.req||own[n.req]);
 const kc=n=>"k-"+(n.w||n.k);
 let bought=null,introT=0,shown={};
 function bump(id,v){const e=$(id);e.textContent=v;if(shown[id]!==undefined&&shown[id]!==v){e.classList.remove("bump");void e.offsetWidth;e.classList.add("bump")}shown[id]=v}
+const hPhase=()=>-(performance.now()/1000).toFixed(2)+"s";
+function ttl(x,y,t,g,sh){
+  const a=`x="${x}" y="${y}" font-family="Tortinha,Georgia,serif" font-size="47.6" letter-spacing="2.5" stroke-linejoin="round" paint-order="stroke"`;
+  return`<g class="ttl" style="--t:${hPhase()}"><text ${a} fill="none" stroke="var(--c)" stroke-width="14" opacity=".22">${t}</text><text ${a} fill="url(#${g})" stroke="#07041c" stroke-width="8.5">${t}</text><text ${a} fill="url(#${sh})" stroke="none">${t}</text></g>`;
+}
+// Círculo central: auras que respiram, ondas, anéis girando em sentidos opostos, galáxia em espiral, órbitas e núcleo pulsante.
+// O atraso negativo (var(--t)) mantém a animação contínua mesmo quando a árvore é redesenhada.
+const hAn=(n,d,e="linear",o="",dl="var(--t)")=>`animation:${n} ${d}s ${e} infinite ${o};animation-delay:${dl}`;
+const hubStar=(x,y,r,d,o)=>`<path d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}z" fill="#fff" style="transform-box:fill-box;transform-origin:center;${hAn("hubTw",d,"ease-in-out","",`calc(var(--t) - ${o}s)`)}"/>`;
+function hubSvg(){
+  const R=HR,arm="M0 0C18 -30 70 -40 96 -86";
+  let arms="",orbs="";
+  for(let k=0;k<3;k++)arms+=`<g transform="rotate(${k*120})"><path d="${arm}" stroke="#6ff3ff" stroke-width="18" opacity=".1" fill="none" stroke-linecap="round"/><path d="${arm}" stroke="#d6f6ff" stroke-width="3" opacity=".75" fill="none" stroke-linecap="round"/></g>`;
+  for(const[r,d,c,sec,rev,off]of[[R*.5,5.5,"#6ff3ff",36,"",0],[R*.74,4.5,"#ff9ad5",52,"reverse",140],[R*.88,3.6,"#fff",28,"",250]])
+    orbs+=`<g transform="rotate(${off})"><g style="${hAn("hubSpin",sec,"linear",rev)}"><circle cx="${r}" r="${d*2.8}" fill="${c}" opacity=".2"/><circle cx="${r}" r="${d}" fill="${c}"/></g></g>`;
+  return`<g class="k-l hub" transform="translate(${CX} ${CY})" style="--t:${hPhase()}">`+
+  `<circle r="${R+62}" fill="url(#hubAura)" style="${hAn("hubBreath",8,"ease-in-out")}"/>`+
+  `<circle r="${R+30}" fill="#c3a4ff" opacity=".08" style="${hAn("hubBreath",11,"ease-in-out","","calc(var(--t) - 4s)")}"/>`+
+  `<circle r="${R+10}" fill="none" stroke="#9fe9ff" stroke-width="2.5" style="${hAn("hubRipple",9,"ease-out")}"/><circle r="${R+10}" fill="none" stroke="#c3a4ff" stroke-width="2" style="${hAn("hubRipple",9,"ease-out","","calc(var(--t) - 4.5s)")}"/>`+
+  `<circle r="${R}" fill="url(#hubg)" stroke="#8d7bff" stroke-width="3"/>`+
+  `<circle r="${R-12}" fill="none" stroke="#c3a4ff" stroke-width="5" stroke-dasharray="46 20" style="${hAn("hubSpin",90)}"/>`+
+  `<circle r="${R-34}" fill="none" stroke="#6ff3ff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 14" opacity=".8" style="${hAn("hubSpin",60,"linear","reverse")}"/>`+
+  `<circle r="${R-54}" fill="none" stroke="#ff9ad5" stroke-width="3" stroke-dasharray="84 36" opacity=".55" style="${hAn("hubSpin",45)}"/>`+
+  `<circle r="${R*.62}" fill="none" stroke="#6ff3ff" stroke-width="2" stroke-dasharray="3 12" opacity=".7" style="${hAn("hubSpin",120,"linear","reverse")}"/>`+
+  `<g style="${hAn("hubSpin",50)}">${arms}</g>${orbs}`+
+  `<circle r="${R*.4}" fill="url(#hubCoreG)" style="${hAn("hubCore",5,"ease-in-out")}"/>`+
+  `<path d="M0 -${R*.2}L${R*.04} -${R*.04}L${R*.2} 0L${R*.04} ${R*.04}L0 ${R*.2}L-${R*.04} ${R*.04}L-${R*.2} 0L-${R*.04} -${R*.04}Z" fill="#e9f6ff" opacity=".92" style="${hAn("hubSpin",24)}"/>`+
+  `<circle r="${R*.09}" fill="#fff" style="${hAn("hubCore",5,"ease-in-out")}"/>`+
+  hubStar(-R*.55,-R*.3,9,4.2,0)+hubStar(R*.5,-R*.45,7,5.1,1.7)+hubStar(R*.62,R*.3,10,6,3.1)+hubStar(-R*.4,R*.55,7,4.6,2.2)+hubStar(R*.12,-R*.8,8,5.5,.9)+hubStar(-R*.78,R*.1,6,3.9,2.8)+
+  `</g>`;
+}
 function renderTree(){
   let s="";
-  for(const r of [300,440,590,750,920,1150])s+=`<circle cx="${CX}" cy="${CY}" r="${r}" class="rg" stroke-dasharray="2 14"/>`;
-  for(const[hx,cls,nm]of[[CX-1750,"k-g","Minério Dourado"],[CX+1750,"k-s","Supernova"]]){
+  for(const r of [HR+160,HR+330])s+=`<circle cx="${CX}" cy="${CY}" r="${r}" class="rg" stroke-dasharray="2 14"/>`;
+  for(const[hx,cls,nm,ic]of[[GXd,"k-g","Minério Dourado",BIDX.g],[SXd,"k-s","Supernova",BIDX.s]]){
     const dir=Math.sign(hx-CX);
-    s+=`<g class="${cls}"><path d="M${CX+dir*600} ${CY}L${hx} ${CY}" class="ln next"/><circle cx="${hx}" cy="${CY}" r="72" fill="var(--c)" opacity=".13"/><circle cx="${hx}" cy="${CY}" r="54" class="core" fill="#0b0d22" stroke="var(--c)" stroke-width="6" stroke-dasharray="30 12"/><use href="#bg${cls==="k-g"?BIDX.g:BIDX.s}" transform="translate(${hx} ${CY}) scale(1.9)"/><text x="${hx}" y="${CY+700}" fill="var(--c)" font-family="Tortinha,Georgia,serif" font-size="74">${nm}</text></g>`;
+    s+=`<g class="${cls}"><path d="M${CX+dir*(RR+44)} ${CY}L${hx-dir*76} ${CY}" class="ln next"/><circle cx="${hx}" cy="${CY}" r="72" fill="var(--c)" opacity=".13"/><circle cx="${hx}" cy="${CY}" r="54" class="core" fill="#0b0d22" stroke="var(--c)" stroke-width="6" stroke-dasharray="30 12"/><use href="#bg${ic}" transform="translate(${hx} ${CY}) scale(1.9)"/>${ttl(hx,CY+250,nm,cls==="k-g"?"gradTtlG":"gradTtlS",cls==="k-g"?"shimG":"shimS")}</g>`;
   }
-  s+=`<g class="k-v${pr?"":" lk"}"><circle cx="${CX}" cy="${PY}" r="72" fill="var(--c)" opacity=".16"/><circle cx="${CX}" cy="${PY}" r="54" fill="#0b0d22" stroke="var(--c)" stroke-width="6" stroke-dasharray="30 12"/><text x="${CX}" y="${PY+18}" fill="#fff" font-size="54">★</text><text x="${CX}" y="${PY-610}" fill="var(--c)" font-family="Tortinha,Georgia,serif" font-size="74">Prestígio</text></g>`;
-  for(const n of SK){
-    const q=startOf(n),dx=n.x-q.x,dy=n.y-q.y;
-    const d=`M${q.x} ${q.y}Q${(q.x+n.x)/2-dy*n.cv} ${(q.y+n.y)/2+dx*n.cv} ${n.x} ${n.y}`;
-    s+=`<path d="${d}" class="ln ${kc(n)}${own[n.id]?" on":avail(n)?" next":""}"/>`;
+  s+=`<g class="k-v${pr?"":" lk"}"><path d="M${CX} ${DMGTOP}L${CX} ${PY+76}" class="ln next"/><circle cx="${CX}" cy="${PY}" r="72" fill="var(--c)" opacity=".16"/><circle cx="${CX}" cy="${PY}" r="54" fill="#0b0d22" stroke="var(--c)" stroke-width="6" stroke-dasharray="30 12"/><text x="${CX}" y="${PY+18}" fill="#fff" font-size="54">★</text>${ttl(CX,PY-205,"Prestígio","gradTtlV","shimV")}</g>`;
+  for(const t of TN){
+    const q=t.from,nx=nxt(t),c=cnt(t);
+    s+=`<path d="M${q.x} ${q.y}L${t.x} ${t.y}" class="ln ${kc(t)}${c?" on":nx&&avail(nx)?" next":""}"/>`;
   }
-  s+=`<g class="k-l"><circle cx="${CX}" cy="${CY}" r="${HR+30}" fill="#6ff3ff" opacity=".07"/><circle cx="${CX}" cy="${CY}" r="${HR+14}" fill="#c3a4ff" opacity=".1"/><circle cx="${CX}" cy="${CY}" r="${HR}" fill="url(#hubg)" stroke="#8d7bff" stroke-width="3"/><circle cx="${CX}" cy="${CY}" r="${HR-12}" class="core" fill="none" stroke="#c3a4ff" stroke-width="5" stroke-dasharray="46 20"/><circle cx="${CX}" cy="${CY}" r="${HR*.62}" fill="none" stroke="#6ff3ff" stroke-width="2" stroke-dasharray="3 12" opacity=".7"/><circle cx="${CX}" cy="${CY}" r="${HR*.36}" fill="#6ff3ff" opacity=".2"/><circle cx="${CX}" cy="${CY}" r="${HR*.22}" fill="#e9f6ff"/></g>`;
+  s+=hubSvg();
   let plus="";
-  for(const n of SK){
-    const o=own[n.id],av=avail(n),can=av&&coins>=n.c,h=n.r*.9,
-    shape=(g,cls)=>o?`<circle cx="${n.x}" cy="${n.y}" r="${n.r+g}" class="${cls}"/>`:`<rect x="${n.x-h-g}" y="${n.y-h-g}" width="${2*(h+g)}" height="${2*(h+g)}" rx="${4+g/2}" class="${cls}"/>`,at=`cx="${n.x}" cy="${n.y}"`;
-    s+=`<g class="nb ${kc(n)} ${o?"own":av?"av":"lk"}${can?" can":""}${sel===n.id?" sel":""}" data-id="${n.id}"><g class="pop" style="--d:${Math.round(Math.hypot(n.x-CX,n.y-CY))}ms">${shape(8,"halo")}<path class="nd" d="${hexd(n.x,n.y,n.r*1.12)}"/><g class="bd" transform="translate(${n.x} ${n.y}) scale(${n.r/24})"><use href="#${o||av?"bg":"bl"}${bid(n)}"/></g></g>${sel===n.id?`<circle ${at} r="${n.r+11}" class="aim"/>`:""}</g>`;
-    if(can){const p=n.r*.55;plus+=`<g class="plus" transform="translate(${n.x+h} ${n.y-h})"><circle r="${p}"/><path d="M${-p*.55} 0H${p*.55}M0 ${-p*.55}V${p*.55}" stroke-width="${p*.3}"/></g>`}
+  for(const t of TN){
+    const c=cnt(t),mx=t.lv.length,nx=nxt(t),av=!!nx&&avail(nx),can=av&&coins>=nx.c,have=c>0,h=t.r*.9,lab=c+"/"+mx,w=Math.max(46,lab.length*11+16);
+    s+=`<g class="nb ${kc(t)} ${have?"own":av?"av":"lk"}${can?" can":""}${sel===t.id?" sel":""}" data-id="${t.id}"><g class="pop" style="--d:${Math.round(Math.hypot(t.x-CX,t.y-CY))}ms"><circle cx="${t.x}" cy="${t.y}" r="${t.r+8}" class="halo"/><path class="nd" d="${hexd(t.x,t.y,t.r*1.12)}"/><g class="bd" transform="translate(${t.x} ${t.y}) scale(${t.r/24})"><use href="#${have||av?"bg":"bl"}${bid(t)}"/></g><g class="cnt${nx?"":" max"}"><rect x="${t.x-w/2}" y="${t.y+t.r-8}" width="${w}" height="22" rx="11"/><text x="${t.x}" y="${t.y+t.r+9}" font-size="17">${lab}</text></g></g>${sel===t.id?`<circle cx="${t.x}" cy="${t.y}" r="${t.r+11}" class="aim"/>`:""}</g>`;
+    if(can){const p=t.r*.55;plus+=`<g class="plus" transform="translate(${t.x+h} ${t.y-h})"><circle r="${p}"/><path d="M${-p*.55} 0H${p*.55}M0 ${-p*.55}V${p*.55}" stroke-width="${p*.3}"/></g>`}
   }
   s+=plus;
-  if(bought){const n=BY[bought];s+=`<g class="${kc(n)}"><circle cx="${n.x}" cy="${n.y}" r="${n.r}" class="burst"/></g>`;bought=null}
+  if(bought){const t=TBY[bought];if(t)s+=`<g class="${kc(t)}"><circle cx="${t.x}" cy="${t.y}" r="${t.r}" class="burst"/></g>`;bought=null}
   $("tg").innerHTML=s;
   bump("tcn",money(coins));bump("tlv",level);bump("tpw",Object.keys(own).length+"/"+SK.filter(n=>!n.pre||pr).length);
   updPrestige();
@@ -742,13 +766,13 @@ function renderTree(){
 const TRAILS=[["ores","Minérios"],["time","Tempo"],["dmg","Dano"],["aoe","Área"],["rate","Velocidade"],["l","Laser"],["e","Elétrico"],["m","Midas"],["g","Dourado"],["s","Supernova"],["v","Vácuo"],["c","Clones"],["z","Laser Áureo"]];
 const trail=k=>SK.filter(n=>(n.w||n.k)===k);
 function updLegend(){$("legend").innerHTML=TRAILS.filter(([k])=>pr||!["v","c","z"].includes(k)).map(([k,nm])=>{const l=trail(k);return`<button class="k-${k}" data-k="${k}"><i></i>${nm}<b>${l.filter(n=>own[n.id]).length}/${l.length}</b></button>`}).join("")}
-$("legend").onclick=e=>{const b=e.target.closest("[data-k]");if(b)TV=fit(ext(trail(b.dataset.k)))};
+$("legend").onclick=e=>{const b=e.target.closest("[data-k]");if(b)TV=fit(ext(TN.filter(t=>(t.w||t.k)===b.dataset.k)))};
 function showCard(id){
-  const c=$("card");if(!id){c.style.display="none";c.dataset.id="";return}
-  const n=BY[id],o=own[id];
-  const[st,cl]=o?["Adquirido","has"]:!avail(n)?[n.pre&&!pr?"Bloqueado: complete toda a árvore e faça um prestígio.":n.req&&!own[n.req]?`Bloqueado: compre antes ${BY[n.req].name}.`:"Bloqueado: compre antes o poder anterior desta trilha.","no"]:coins<n.c?[`Faltam ${money(n.c-coins)} moedas.`,"no"]:["Clique de novo para comprar.","ok"];
-  const fresh=c.dataset.id!==id;c.dataset.id=id;c.className=kc(n);
-  c.innerHTML=`<img src="${BADGE[bid(n)][o||avail(n)?0:1]}" alt=""><div><h3>${n.name}</h3><p>${n.desc.replace(/[+]?\d+(,\d+)?( ?(%|px|s\b))?/g,"<em>$&</em>")}</p>${o?"":`<p class="co">Custo: ${money(n.c)} 🪙</p>`}<p class="st ${cl}">${st}</p></div>`;
+  const c=$("card");if(!id||!TBY[id]){c.style.display="none";c.dataset.id="";return}
+  const t=TBY[id],cn=cnt(t),mx=t.lv.length,nx=nxt(t),n=nx||t.lv[mx-1],av=!!nx&&avail(nx);
+  const[st,cl]=!nx?["Nível máximo","has"]:!av?[nx.pre&&!pr?"Bloqueado: complete toda a árvore e faça um prestígio.":nx.req&&!own[nx.req]?(BY[nx.req].k===nx.k?"Bloqueado: complete a parte anterior.":`Bloqueado: compre antes ${TBY[BY[nx.req].k].base||TBY[BY[nx.req].k].name}.`):"Bloqueado.","no"]:coins<nx.c?[`Faltam ${money(nx.c-coins)} moedas.`,"no"]:["Clique de novo para comprar.","ok"];
+  const fresh=c.dataset.id!==id;c.dataset.id=id;c.className=kc(t);
+  c.innerHTML=`<img src="${BADGE[bid(t)][cn||av?0:1]}" alt=""><div><h3>${t.name}</h3><p class="lvl">Nível <em>${cn}/${mx}</em></p><p>${nx?"Próximo nível: ":""}${n.desc.replace(/[+]?\d+(,\d+)?( ?(%|px|s\b))?/g,"<em>$&</em>")}</p>${nx?`<p class="co">Custo: ${money(nx.c)} 🪙</p>`:""}<p class="st ${cl}">${st}</p></div>`;
   c.style.display="flex";placeCard();if(fresh){void c.offsetWidth;c.classList.add("in")}
 }
 // o cartão aparece ao lado direito do poder (ou do esquerdo, se não couber)
@@ -766,8 +790,8 @@ ts.addEventListener("pointerout",e=>{if(!(e.relatedTarget&&e.relatedTarget.close
 ts.addEventListener("click",e=>{
   const id=gid(e);if(!id){if(sel){sel=null;renderTree()}showCard(null);return}
   if(sel!==id){sel=id;renderTree();showCard(id);return}
-  const n=BY[id];
-  if(avail(n)&&coins>=n.c){coins-=n.c;own[id]=1;ST=null;bought=id;save();renderTree()}
+  const t=TBY[id],n=nxt(t);
+  if(n&&avail(n)&&coins>=n.c){coins-=n.c;own[n.id]=1;ST=null;bought=id;save();renderTree()}
   showCard(id);
 });
 $("go").onclick=()=>{$("tree").classList.remove("show");startRound()};
@@ -1314,7 +1338,7 @@ Stone.prototype.breakIt=function(){if(this.dead)return;_bn.call(this);if(!novaKi
 const tsv=$("tsvg"),tw=$("tw");let VB={x:0,y:0,w:1400,h:740},TV={...VB},tkk=.16,mv=0;
 const ext=l=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const n of l){x0=Math.min(x0,n.x);x1=Math.max(x1,n.x);y0=Math.min(y0,n.y);y1=Math.max(y1,n.y)}return{x0:x0-70,x1:x1+70,y0:y0-70,y1:y1+110}};
 function fit(b){const W=tw.clientWidth||1,H=tw.clientHeight||1,k=Math.max((b.x1-b.x0)/W,(b.y1-b.y0)/H);return{x:(b.x0+b.x1)/2-W*k/2,y:(b.y0+b.y1)/2-H*k/2,w:W*k,h:H*k}}
-const homeV=()=>{const b=ext(SK.filter(n=>!n.w));b.y1=CY+HR+70;return fit(b)},allV=()=>fit(ext(SK));
+const homeV=()=>fit(ext(TN.filter(t=>t.main))),allV=()=>fit(ext(TN));
 function zoomAt(cx,cy,f){const r=tsv.getBoundingClientRect(),u=(cx-r.left)/r.width,v=(cy-r.top)/r.height,px=TV.x+u*TV.w,py=TV.y+v*TV.h,nw=Math.min(allV().w*1.05,Math.max(240,TV.w/f));TV.w=nw;TV.h=nw*r.height/r.width;TV.x=px-u*TV.w;TV.y=py-v*TV.h}
 // ---- Céu da árvore: nebulosas, estrelas em 3 profundidades piscando e estrelas cadentes ----
 const sky=$("sky"),kx=sky.getContext("2d");let KW=0,KH=0,deep=[],neb=null,shoot=[],skyLast=0,nextShoot=1.5;
@@ -1350,13 +1374,13 @@ function drawFlow(now){
   const W=tw.clientWidth,H=tw.clientHeight;if(spark.width!==W||spark.height!==H){spark.width=W;spark.height=H}
   px.clearRect(0,0,W,H);if(RM||!CFG.bg||$("tsvg").classList.contains("intro"))return;
   const k=Math.min(W/VB.w,H/VB.h),t=now/1000,sz=Math.max(6,Math.min(18,18*k));px.globalCompositeOperation="lighter";
-  for(const n of SK){
-    const x=(n.x-VB.x)*k,y=(n.y-VB.y)*k,o=own[n.id];
-    if(o){const q=startOf(n),u=(t*.7+n.r*.13+n.x*.001)%1,dx=(q.x+(n.x-q.x)*u-VB.x)*k,dy=(q.y+(n.y-q.y)*u-VB.y)*k;if(dx>-20&&dy>-20&&dx<W+20&&dy<H+20)px.drawImage(dot(KCOL[n.w||n.k]),dx-sz/2,dy-sz/2,sz,sz)}
-    else if(coins>=n.c&&avail(n)&&x>-40&&y>-40&&x<W+40&&y<H+40){const u=(t*.8)%1;px.globalAlpha=1-u;px.strokeStyle=KCOL[n.w||n.k];px.lineWidth=2.5;const h=n.r*.9*k*(1+u*.9);px.strokeRect(x-h,y-h,h*2,h*2);px.globalAlpha=1}
+  for(const n of TN){
+    const x=(n.x-VB.x)*k,y=(n.y-VB.y)*k,c=cnt(n),nx=nxt(n);
+    if(c){const q=n.from,u=(t*.7+n.x*.001)%1,dx=(q.x+(n.x-q.x)*u-VB.x)*k,dy=(q.y+(n.y-q.y)*u-VB.y)*k;if(dx>-20&&dy>-20&&dx<W+20&&dy<H+20)px.drawImage(dot(KCOL[n.w||n.k]),dx-sz/2,dy-sz/2,sz,sz)}
+    if(nx&&coins>=nx.c&&avail(nx)&&x>-40&&y>-40&&x<W+40&&y<H+40){const u=(t*.8)%1;px.globalAlpha=1-u;px.strokeStyle=KCOL[n.w||n.k];px.lineWidth=2.5;px.beginPath();px.arc(x,y,n.r*1.15*k*(1+u*.9),0,6.283);px.stroke();px.globalAlpha=1}
     if(sel===n.id){px.strokeStyle="#fff";px.lineWidth=2;px.setLineDash([8,7]);px.lineDashOffset=-t*20;px.beginPath();px.arc(x,y,(n.r+15)*k,0,6.283);px.stroke();px.setLineDash([])}
   }
-  for(const[hx,r,c,hy]of[[CX,HR,"#c3a4ff"],[CX-1750,54,"#ffc61a"],[CX+1750,54,"#ff7ac6"],[CX,54,"#a06bff",PY]]){const x=(hx-VB.x)*k,y=((hy??CY)-VB.y)*k;for(let i=0;i<3;i++){const a=t*1.4+i*2.094;px.drawImage(dot(c),x+Math.cos(a)*(r+10)*k-sz/2,y+Math.sin(a)*(r+10)*k-sz/2,sz,sz)}}
+  for(const[hx,r,c,hy]of[[CX,HR,"#c3a4ff"],[GXd,54,"#ffc61a"],[SXd,54,"#ff7ac6"],[CX,54,"#a06bff",PY]]){const x=(hx-VB.x)*k,y=((hy??CY)-VB.y)*k;for(let i=0;i<3;i++){const a=t*1.4+i*2.094;px.drawImage(dot(c),x+Math.cos(a)*(r+10)*k-sz/2,y+Math.sin(a)*(r+10)*k-sz/2,sz,sz)}}
   px.globalCompositeOperation="source-over";
 }
 function tloop(now){if(!$("tree").classList.contains("show")){treeRun=false;return}treeRun=true;if(CFG.bg||!treeStill){drawSky(now||performance.now());treeStill=true}let moved=false;for(const q of["x","y","w","h"]){const dq=TV[q]-VB[q];if(Math.abs(dq)>.3){VB[q]+=dq*(RM?1:tkk);moved=true}else VB[q]=TV[q]}
@@ -1365,7 +1389,7 @@ function tloop(now){if(!$("tree").classList.contains("show")){treeRun=false;retu
 let treeRun=false;
 // enquadra a constelação do prestígio na área livre entre o cabeçalho e a legenda
 function presV(){
-  const b=ext(SK.filter(n=>n.pre));b.y0=PY-690;b.y1-=60;
+  const b=ext(TN.filter(t=>t.pre));b.y0=PY-290;b.y1-=60;
   const r=tw.getBoundingClientRect(),top=Math.max(0,$("top").getBoundingClientRect().bottom-r.top),low=Math.max(0,r.bottom-$("bar").getBoundingClientRect().top);
   const W=r.width||1,H=r.height||1,free=Math.max(120,H-top-low),k=Math.max((b.x1-b.x0)/W,(b.y1-b.y0)/free);
   return{x:(b.x0+b.x1)/2-W*k/2,y:(b.y0+b.y1)/2-(top+free/2)*k,w:W*k,h:H*k};
