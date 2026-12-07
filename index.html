@@ -1724,7 +1724,7 @@ let autoLast=performance.now();
 }
 
 // ===== FUNDO DO MENU: céu preto com estrelas, minérios flutuando e raios =====
-{
+(()=>{
 const mbg=document.createElement("canvas");mbg.id="mbg";menu.prepend(mbg);
 const g=mbg.getContext("2d");let W=0,H=0,D=1,run=false,last=0,seed=0;
 const rr=(a,b)=>a+Math.random()*(b-a);
@@ -1808,7 +1808,7 @@ new MutationObserver(()=>{menu.classList.contains("show")?start():stop()}).obser
 addEventListener("resize",()=>{if(run)size()});
 if(menu.classList.contains("show"))start();
 window.menuBgRefresh=()=>{if(run)build()};
-}
+})();
 Promise.all(T.map(t=>t.w.decode())).then(()=>{
   measure();updHud();$("cn").textContent=money(coins);$("tm").textContent=stat().time;
   openMenu();requestAnimationFrame(tick);
